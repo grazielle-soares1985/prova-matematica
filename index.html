@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova de Matemática</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#1B2A5C">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#1B2A5C;background-color:#F6FAFD;background-image:linear-gradient(#D6E6F2 1px,transparent 1px),linear-gradient(90deg,#D6E6F2 1px,transparent 1px);background-size:24px 24px}
+main{max-width:520px;margin:0 auto}
+h1{font-size:1.6rem;margin:8px 0 2px}
+.sub{margin:0 0 16px;color:#4A5A8A}
+.folha{position:relative;background:#fff;border:2px solid #1B2A5C;border-radius:6px;padding:20px 16px 20px 56px;min-height:380px}
+.folha::before{content:"";position:absolute;left:38px;top:0;bottom:0;width:2px;background:#E5707A}
+.prog{margin:0 0 6px;font-weight:700}
+.barra{height:8px;background:#E3ECF5;border-radius:4px;overflow:hidden}
+.barra span{display:block;height:100%;background:#1B2A5C}
+.conta{font-size:clamp(1.6rem,7vw,2.2rem);font-weight:700;margin:28px 0;word-break:break-word}
+.opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;cursor:pointer}
+.opcao{min-height:60px;font-size:1.25rem;font-weight:700;background:#fff;color:#1B2A5C;border:2px solid #1B2A5C;border-radius:8px}
+.opcao.marcada{background:#FFD84D}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
+.pri,.sec{min-height:48px;padding:0 18px;border-radius:8px;border:2px solid #1B2A5C;font-weight:700}
+.pri{background:#1B2A5C;color:#fff}
+.sec{background:#fff;color:#1B2A5C}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid #2F6FED;outline-offset:2px}
+.nota{font-size:3.2rem;font-weight:700;margin:4px 0}
+.msg{margin:4px 0;font-size:1.1rem}
+.revisao{padding:0;margin:20px 0;list-style:none}
+.revisao li{position:relative;padding:10px 0 10px 28px;border-top:1px dashed #9DB4CC}
+.revisao li::before{position:absolute;left:0;top:10px;font-weight:700}
+.certa::before{content:"✓";color:#1E7A46}
+.errada::before{content:"✗";color:#C0343C}
+.qt{display:block;font-weight:700}
+.st{display:block;font-size:.95rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Prova de Matemática</h1>
+  <p class="sub">5º ano: soma, multiplicação e divisão</p>
+  <section class="folha" id="folha"></section>
+</main>
+<script>
+const TOTAL = 10;
+const fmt = n => n.toLocaleString("pt-BR");
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const folha = document.getElementById("folha");
+let prova = [], atual = 0;
+
+function embaralhar(v) {
+  for (let i = v.length - 1; i > 0; i--) {
+    const j = rnd(0, i);
+    [v[i], v[j]] = [v[j], v[i]];
+  }
+  return v;
+}
+
+function el(tag, cls, txt) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt !== undefined) e.textContent = txt;
+  return e;
+}
+
+function alternativas(c) {
+  const desvios = embaralhar([1, -1, 2, -2, 5, -5, 10, -10, 20, -20, 100, -100, 1000, -1000]);
+  const erradas = [];
+  for (const d of desvios) {
+    if (erradas.length === 3) break;
+    if (Math.abs(d) <= Math.max(2, c / 2) && c + d > 0) erradas.push(c + d);
+  }
+  return embaralhar([c, ...erradas]);
+}
+
+function criarQuestao(tipo) {
+  let a, b, texto, resp;
+  if (tipo === "soma") {
+    a = rnd(1000, 99999); b = rnd(1000, 99999);
+    texto = fmt(a) + " + " + fmt(b); resp = a + b;
+  } else if (tipo === "mult") {
+    a = rnd(100, 999); b = rnd(2, 25);
+    texto = fmt(a) + " × " + b; resp = a * b;
+  } else {
+    b = rnd(2, 25); resp = rnd(10, 999); a = b * resp;
+    texto = fmt(a) + " ÷ " + b;
+  }
+  return { texto, resp, opcoes: alternativas(resp), escolha: null };
+}
+
+function iniciar() {
+  const tipos = embaralhar(["soma", "soma", "soma", "soma", "mult", "mult", "mult", "div", "div", "div"]);
+  prova = tipos.map(criarQuestao);
+  atual = 0;
+  mostrarQuestao();
+  window.scrollTo(0, 0);
+}
+
+function mostrarQuestao() {
+  folha.replaceChildren();
+  const q = prova[atual];
+  const ultima = atual === TOTAL - 1;
+  const prog = el("p", "prog", "Questão " + (atual + 1) + " de " + TOTAL);
+  prog.setAttribute("aria-live", "polite");
+  const barra = el("div", "barra");
+  const fill = el("span");
+  fill.style.width = ((atual + 1) / TOTAL * 100) + "%";
+  barra.append(fill);
+  folha.append(prog, barra, el("p", "conta", q.texto + " = ?"));
+
+  const grade = el("div", "opcoes");
+  const botoes = [];
+  const nav = el("div", "nav");
+  const voltar = el("button", "sec", "Voltar");
+  voltar.type = "button";
+  voltar.disabled = atual === 0;
+  voltar.onclick = () => { atual--; mostrarQuestao(); };
+  const prox = el("button", "pri", ultima ? "Entregar prova" : "Próxima");
+  prox.type = "button";
+  prox.disabled = q.escolha === null;
+  prox.onclick = () => { if (ultima) mostrarResultado(); else { atual++; mostrarQuestao(); } };
+
+  q.opcoes.forEach(v => {
+    const b = el("button", "opcao" + (q.escolha === v ? " marcada" : ""), fmt(v));
+    b.type = "button";
+    b.setAttribute("aria-pressed", q.escolha === v);
+    b.onclick = () => {
+      q.escolha = v;
+      botoes.forEach(x => {
+        x.classList.toggle("marcada", x === b);
+        x.setAttribute("aria-pressed", x === b);
+      });
+      prox.disabled = false;
+    };
+    botoes.push(b);
+    grade.append(b);
+  });
+  nav.append(voltar, prox);
+  folha.append(grade, nav);
+}
+
+function mostrarResultado() {
+  folha.replaceChildren();
+  const acertos = prova.filter(q => q.escolha === q.resp).length;
+  let frase = "Vamos praticar mais. Tente uma nova prova.";
+  if (acertos === TOTAL) frase = "Prova perfeita. Parabéns!";
+  else if (acertos >= 7) frase = "Muito bem!";
+  else if (acertos >= 5) frase = "Bom começo. Dá para melhorar.";
+
+  folha.append(el("p", "prog", "Resultado da prova"), el("p", "msg", "Você acertou"),
+    el("p", "nota", acertos + " de " + TOTAL), el("p", "msg", frase));
+
+  const lista = el("ol", "revisao");
+  prova.forEach(q => {
+    const ok = q.escolha === q.resp;
+    const li = el("li", ok ? "certa" : "errada");
+    li.append(el("span", "qt", q.texto + " = " + fmt(q.resp)));
+    li.append(el("span", "st", ok
+      ? "Você marcou " + fmt(q.escolha) + ". Certo."
+      : "Você marcou " + fmt(q.escolha) + ". Resposta certa: " + fmt(q.resp) + "."));
+    lista.append(li);
+  });
+  const nova = el("button", "pri", "Nova prova");
+  nova.type = "button";
+  nova.onclick = iniciar;
+  folha.append(lista, nova);
+  window.scrollTo(0, 0);
+}
+
+iniciar();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+</script>
+</body>
+</html>

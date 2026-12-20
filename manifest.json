@@ -1,0 +1,17 @@
+{
+  "name": "Prova de Matemática",
+  "short_name": "Prova",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6FAFD",
+  "theme_color": "#1B2A5C",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
